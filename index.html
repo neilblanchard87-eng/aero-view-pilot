@@ -3,7 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Aero-Pilot UK - Advanced AI-powered UK driving HUD and parking sign interpreter telemetry system.">
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Aero-Pilot UK v9</title>
+
+    <!-- Performance & Resource Hints -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com">
+    <link rel="dns-prefetch" href="https://firestore.googleapis.com">
+    <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
+
+    <!-- Schema.org Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Aero-Pilot UK",
+      "operatingSystem": "All",
+      "applicationCategory": "UtilitiesApplication",
+      "description": "AI-powered UK driving HUD and parking sign interpreter application.",
+      "browserRequirements": "Requires JavaScript. Requires HTML5 geolocation and video stream support."
+    }
+    </script>
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
@@ -61,7 +86,7 @@
     </main>
 
     <nav class="fixed bottom-0 w-full h-20 glass-panel border-t border-white/10 flex justify-around items-center px-4 pb-4 z-50">
-        <button onclick="showPage('drive')" id="nav-drive" class="nav-btn flex flex-col items-center gap-1"><span>Drive</span></button>
+        <button onclick="showPage('drive')" id="nav-drive" class="nav-btn flex flex-col items-center gap-1" style="opacity: 1;"><span>Drive</span></button>
         <button onclick="showPage('vision')" id="nav-vision" class="nav-btn flex flex-col items-center gap-1"><span>Vision</span></button>
     </nav>
 
@@ -81,7 +106,20 @@
             document.getElementById('current-time').innerText = `${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')} ${days[now.getDay()]}`;
         }, 1000);
 
-        // 2. VISION SCANNER
+        // 2. GEOLOCATION SPEED TRACKER
+        if ("geolocation" in navigator) {
+            navigator.geolocation.watchPosition((position) => {
+                const speedMs = position.coords.speed;
+                if (speedMs !== null && speedMs >= 0) {
+                    const speedMph = Math.round(speedMs * 2.23694);
+                    document.getElementById('speed-val').innerText = speedMph.toString().padStart(2, '0');
+                }
+            }, (err) => {
+                console.warn("Geolocation speed tracking inactive:", err.message);
+            }, { enableHighAccuracy: true });
+        }
+
+        // 3. VISION SCANNER & SIGN INTERPRETER
         window.interpretSign = () => {
             const resultBox = document.getElementById('scan-result');
             const statusText = document.getElementById('result-status');
@@ -96,4 +134,34 @@
                 if (isSunday) {
                     statusText.innerText = "SAFE_TO_PARK";
                     statusText.className = "text-2xl font-black italic mb-2 text-green-500";
-                    detailText.innerText = "Sunday
+                    detailText.innerText = "Sunday parking restrictions lifted. Authorized.";
+                } else {
+                    statusText.innerText = "RESTRICTED";
+                    statusText.className = "text-2xl font-black italic mb-2 text-red-500";
+                    detailText.innerText = "Check local parking signage. Restrictions apply.";
+                }
+            }, 1200);
+        };
+
+        window.closeScan = () => {
+            document.getElementById('scan-result').classList.add('hidden');
+        };
+
+        window.showPage = (page) => {
+            document.getElementById('page-drive').classList.toggle('hidden', page !== 'drive');
+            document.getElementById('page-vision').classList.toggle('hidden', page !== 'vision');
+            document.getElementById('nav-drive').style.opacity = page === 'drive' ? '1' : '0.3';
+            document.getElementById('nav-vision').style.opacity = page === 'vision' ? '1' : '0.3';
+
+            if (page === 'vision') {
+                navigator.mediaDevices?.getUserMedia({ video: { facingMode: 'environment' } })
+                    .then(stream => {
+                        const feed = document.getElementById('dashcam-feed');
+                        feed.srcObject = stream;
+                    })
+                    .catch(err => console.warn("Camera access unavailable:", err));
+            }
+        };
+    </script>
+</body>
+</html>
