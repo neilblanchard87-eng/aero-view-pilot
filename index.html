@@ -110,13 +110,24 @@
         if ("geolocation" in navigator) {
             navigator.geolocation.watchPosition((position) => {
                 const speedMs = position.coords.speed;
+                document.getElementById('status-dot').className = "w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse";
                 if (speedMs !== null && speedMs >= 0) {
                     const speedMph = Math.round(speedMs * 2.23694);
                     document.getElementById('speed-val').innerText = speedMph.toString().padStart(2, '0');
                 }
             }, (err) => {
                 console.warn("Geolocation speed tracking inactive:", err.message);
+                document.getElementById('status-dot').className = "w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse";
             }, { enableHighAccuracy: true });
+        }
+
+        // Speech Synthesis Helper
+        function speak(t) {
+            if ('speechSynthesis' in window) {
+                const m = new SpeechSynthesisUtterance(t);
+                m.rate = 1.1;
+                window.speechSynthesis.speak(m);
+            }
         }
 
         // 3. VISION SCANNER & SIGN INTERPRETER
@@ -135,10 +146,12 @@
                     statusText.innerText = "SAFE_TO_PARK";
                     statusText.className = "text-2xl font-black italic mb-2 text-green-500";
                     detailText.innerText = "Sunday parking restrictions lifted. Authorized.";
+                    speak("Safe to park. Sunday restrictions lifted.");
                 } else {
                     statusText.innerText = "RESTRICTED";
                     statusText.className = "text-2xl font-black italic mb-2 text-red-500";
                     detailText.innerText = "Check local parking signage. Restrictions apply.";
+                    speak("Warning. Parking restricted.");
                 }
             }, 1200);
         };
